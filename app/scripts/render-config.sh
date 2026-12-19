@@ -128,15 +128,5 @@ try:
     tmp_cfg.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
     os.chmod(tmp_cfg, 0o600)
     tmp_cfg.replace(hermes_cfg)
-except ImportError:
-    if not hermes_cfg.exists():
-        hermes_cfg.write_text(
-            f"custom_providers:\\n  - name: snowflake-cortex\\n    base_url: {gateway_url}\\n    key_env: SNOWFLAKE_TOKEN\\n    api_mode: chat_completions\\nmodel:\n  provider: custom:snowflake-cortex\n  default: {model_slug}\n",
-            encoding="utf-8",
-        )
-        os.chmod(hermes_cfg, 0o600)
-PY
-
-chown 1000:1000 "${HERMES_ENV}" "${HERMES_CONFIG}"
-chmod 0600 "${CONFIG_ENV}" "${HERMES_ENV}" "${HERMES_CONFIG}"
-echo "[render-config] Updated persistent configuration cleanly."
+except ImportError as exc:
+    raise SystemExit("PyYAML is required to render Hermes config; install python3-yaml.") from exc
