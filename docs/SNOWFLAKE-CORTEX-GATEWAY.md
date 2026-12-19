@@ -101,7 +101,15 @@ Install the OpenAI Python SDK in your test environment first (`python -m pip ins
 
 ## 6. Model discovery
 
-The gateway's model exposure is controlled by its Snowflake specification. Do not assume that a public model catalog is equivalent to the models your gateway can call. Start by inspecting `DESCRIBE AI GATEWAY SNOWFLAKE`, then test the model IDs listed by your administrator. Automatic discovery from a `/models` endpoint is not assumed by this project until it is verified against the gateway API and the Hermes custom provider.
+The gateway specification controls which model IDs are exposed. An administrator can use `models: [{name: '*'}]` to expose all models the account can access, without maintaining a fixed gateway allowlist. The gateway still enforces the calling role's model privileges.
+
+For a dynamic list filtered to the current Snowflake role, run:
+
+```sql
+SHOW CORTEX BASE MODELS IN SCHEMA SNOWFLAKE.MODELS;
+```
+
+This command returns each visible model's name, lifecycle status, and regional/cross-region availability; it does not require a warehouse. This repository includes `local/list-models.py`, which runs that command using the Snowflake Python Connector and can write a selected model ID to `local/.env`. The helper does not rely on an undocumented gateway `/v1/models` endpoint.
 
 ## 7. Observability and cost
 
