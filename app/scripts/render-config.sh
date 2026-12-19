@@ -24,8 +24,9 @@ fi
 # Incoming NEW_* env vars override existing values when provided (non-empty).
 TS_FQDN="${NEW_TS_FQDN:-${TS_FQDN:-localhost}}"
 TZ="${NEW_TZ:-${TZ:-UTC}}"
-OPENROUTER_API_KEY="${NEW_OPENROUTER_API_KEY:-${OPENROUTER_API_KEY:-}}"
-OPENROUTER_MODEL="${NEW_OPENROUTER_MODEL:-${OPENROUTER_MODEL:-openrouter/free}}"
+SNOWFLAKE_TOKEN="${NEW_SNOWFLAKE_TOKEN:-${SNOWFLAKE_TOKEN:-}}"
+SNOWFLAKE_AI_GATEWAY_URL="${NEW_SNOWFLAKE_AI_GATEWAY_URL:-${SNOWFLAKE_AI_GATEWAY_URL:-}}"
+SNOWFLAKE_MODEL="${NEW_SNOWFLAKE_MODEL:-${SNOWFLAKE_MODEL:-}}"
 N8N_ENCRYPTION_KEY="${NEW_N8N_ENCRYPTION_KEY:-${N8N_ENCRYPTION_KEY:-}}"
 HERMES_API_KEY="${NEW_HERMES_API_KEY:-${HERMES_API_KEY:-}}"
 HERMES_DASHBOARD_SESSION_TOKEN="${NEW_HERMES_DASHBOARD_SESSION_TOKEN:-${HERMES_DASHBOARD_SESSION_TOKEN:-}}"
@@ -43,7 +44,7 @@ if [[ -z "${N8N_ENCRYPTION_KEY}" ]]; then
   N8N_ENCRYPTION_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 fi
 
-export TS_FQDN TZ OPENROUTER_API_KEY OPENROUTER_MODEL N8N_ENCRYPTION_KEY
+export TS_FQDN TZ SNOWFLAKE_TOKEN SNOWFLAKE_AI_GATEWAY_URL SNOWFLAKE_MODEL N8N_ENCRYPTION_KEY
 export HERMES_API_KEY HERMES_DASHBOARD_SESSION_TOKEN HERMES_IMAGE_TAG N8N_IMAGE_TAG
 export CONFIG_ENV HERMES_ENV HERMES_CONFIG
 
@@ -72,8 +73,9 @@ write_env_file(
     [
         ("TS_FQDN", os.environ["TS_FQDN"]),
         ("TZ", os.environ["TZ"]),
-        ("OPENROUTER_API_KEY", os.environ["OPENROUTER_API_KEY"]),
-        ("OPENROUTER_MODEL", os.environ["OPENROUTER_MODEL"]),
+        ("SNOWFLAKE_TOKEN", os.environ["SNOWFLAKE_TOKEN"]),
+        ("SNOWFLAKE_AI_GATEWAY_URL", os.environ["SNOWFLAKE_AI_GATEWAY_URL"]),
+        ("SNOWFLAKE_MODEL", os.environ["SNOWFLAKE_MODEL"]),
         ("N8N_ENCRYPTION_KEY", os.environ["N8N_ENCRYPTION_KEY"]),
         ("HERMES_API_KEY", os.environ["HERMES_API_KEY"]),
         ("HERMES_DASHBOARD_SESSION_TOKEN", os.environ["HERMES_DASHBOARD_SESSION_TOKEN"]),
@@ -85,7 +87,7 @@ write_env_file(
 write_env_file(
     hermes_env,
     [
-        ("OPENROUTER_API_KEY", os.environ["OPENROUTER_API_KEY"]),
+        ("SNOWFLAKE_TOKEN", os.environ["SNOWFLAKE_TOKEN"]),
         ("API_SERVER_ENABLED", "true"),
         ("API_SERVER_HOST", "0.0.0.0"),
         ("API_SERVER_PORT", "8642"),
@@ -98,7 +100,8 @@ write_env_file(
 
 # Update model.provider & model.default in config.yaml while preserving any
 # custom user sections (tools, memory, skills, gateways, etc.).
-model_slug = os.environ["OPENROUTER_MODEL"]
+model_slug = os.environ["SNOWFLAKE_MODEL"]
+gateway_url = os.environ["SNOWFLAKE_AI_GATEWAY_URL"].rstrip("/") + "/v1"
 try:
     import yaml  # installed with cloud-init on Ubuntu 24.04
 
@@ -110,8 +113,15 @@ try:
     model_section = data.get("model")
     if not isinstance(model_section, dict):
         model_section = {}
-    model_section["provider"] = "openrouter"
+    model_section["provider"] = "custom:snowflake-cortex"
     model_section["default"] = model_slug
+    providers = data.get("custom_providers")
+    if not isinstance(providers, list):
+        providers = []
+    providers = [p for p in providers if not isinstance(p, dict) or p.get("name") != "snowflake-cortex"]
+    providers.append({"name": "snowflake-cortex", "base_url": gateway_url,
+                      "key_env": "SNOWFLAKE_TOKEN", "api_mode": "chat_completions"})
+    data["custom_providers"] = providers
     data["model"] = model_section
 
     tmp_cfg = hermes_cfg.with_suffix(".yaml.tmp")
