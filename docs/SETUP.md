@@ -170,7 +170,8 @@ Non-identifying knobs that the operator can adjust anytime:
 
 | Variable Name | Default | Description |
 | --- | --- | --- |
-| `SNOWFLAKE_AI_GATEWAY_URL` | — | Exact gateway base URL returned by `DESCRIBE AI GATEWAY SNOWFLAKE` |\n| `SNOWFLAKE_MODEL` | — | Model ID exposed by the gateway and permitted to the token role |
+| `SNOWFLAKE_AI_GATEWAY_URL` | — | Exact gateway base URL returned by `DESCRIBE AI GATEWAY SNOWFLAKE` |
+| `SNOWFLAKE_MODEL` | — | Model ID exposed by the gateway and permitted to the token role |
 | `LAB_TIMEZONE` | `UTC` | IANA timezone for n8n schedules (e.g., `America/Chicago`) |
 | `AVAILABILITY_DOMAIN_INDEX` | `0` | OCI Availability Domain index (`0`, `1`, or `2` if an AD is out of A1 capacity) |
 | `HERMES_IMAGE_TAG` | `latest` | Docker image tag for `nousresearch/hermes-agent` |
