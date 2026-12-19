@@ -82,7 +82,7 @@ If `init.sh` reports missing Snowflake settings, fill in the three `SNOWFLAKE_*`
 
 The gateway's model specification controls which models it exposes. An administrator can use a wildcard model entry (`name: '*'`) to expose all models the account is entitled to use, without hardcoding a catalog. Snowflake model-level privileges still apply. Set `SNOWFLAKE_MODEL` to the exact model identifier you want Hermes to use.
 
-This Hermes provider configuration uses Chat Completions. Snowflake's Claude models use the Anthropic Messages API, not Chat Completions; Claude requires a separate Anthropic-compatible provider configuration and is not enabled by this setup.
+This Hermes provider configuration uses Chat Completions for non-Claude models. Claude models use the Anthropic Messages API and are shown by model discovery but are not selectable in this version because Hermes' Anthropic custom-provider authentication has not yet been validated against Snowflake's Bearer-token requirement. Also note that Snowflake GPT-5 models require `max_completion_tokens` rather than `max_tokens`; compatibility with the installed Hermes release must be tested model by model.
 
 ## 7. Optional Tailscale Sidecar
 
