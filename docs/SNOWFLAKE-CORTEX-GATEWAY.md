@@ -71,7 +71,7 @@ model:
   key_env: SNOWFLAKE_PAT
 ```
 
-The model identifier must match the gateway specification and the model access of the Snowflake role. Verify the installed Hermes version supports `model.key_env`; otherwise use its documented custom-endpoint setup to store the credential in Hermes' private environment file. Do not put a live PAT in `config.yaml`.
+The model identifier must match the gateway specification and the model access of the Snowflake role. The Hermes custom provider uses `key_env` to read the token from the container environment; do not put a live PAT in `config.yaml`.\n\nModel-specific request parameters can differ. Snowflake documents that GPT-5 models require `max_completion_tokens` rather than `max_tokens`; validate each selected model against the installed Hermes release before treating it as production-ready. This repository has not yet added a model-specific request-rewriting proxy.
 
 The Chat Completions API supports all model families except Claude. Claude models use the Anthropic Messages API at the gateway URL plus `/v1/messages`, and require an Anthropic-compatible client configured to send the Snowflake token as a Bearer token. A Hermes custom OpenAI endpoint alone does not make Claude compatible. Claude support is a separate integration task.
 
