@@ -1,0 +1,2 @@
+snowflake-connector-python>=3.17,<5
+PyYAML>=6,<7
