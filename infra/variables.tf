@@ -178,22 +178,6 @@ variable "tailscale_tags" {
 # Application Configuration (Hermes Agent, Snowflake Cortex AI Gateway, n8n)
 # -----------------------------------------------------------------------------
 
-variable "snowflake_token" {
-  type        = string
-  sensitive   = true
-  description = "Snowflake PAT or other supported bearer token for Cortex AI Gateway."
-}
-
-variable "snowflake_ai_gateway_url" {
-  type        = string
-  description = "Exact base_url returned by DESCRIBE AI GATEWAY SNOWFLAKE."
-}
-
-variable "snowflake_model" {
-  type        = string
-  description = "Model identifier exposed by the gateway and authorized for the token's role."
-}
-
 variable "n8n_encryption_key" {
   type        = string
   sensitive   = true
