@@ -72,5 +72,5 @@ Whenever you want to pull the newest versions of Hermes Agent and n8n (while aut
 ## 6. Getting Help / Troubleshooting
 
 - **Can't reach the URLs?** Check that **Tailscale** is turned on and signed in on your computer.
-- **Hermes says API key missing or out of credits?** Let your Snowflake Cortex sponsor know so they can top up credits or rotate `OPENROUTER_API_KEY` in GitHub Secrets and run `sync-config`.
+- **Hermes reports an authentication or model-access error?** Check that `SNOWFLAKE_TOKEN` is current, that the selected model is exposed by the gateway, and that the token's role has access. Update the GitHub Secret/Variables and run `sync-config`.
 - **Something broke after an update?** Every upgrade saves a backup first—just ping your tech support contact and they can roll back in minutes using [docs/MAINTENANCE.md](MAINTENANCE.md).
