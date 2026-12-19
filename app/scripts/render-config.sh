@@ -43,13 +43,14 @@ export HERMES_IMAGE_TAG N8N_IMAGE_TAG CONFIG_ENV HERMES_ENV HERMES_CONFIG
 
 python3 - <<'PYENV'
 import os
+import shlex
 from pathlib import Path
 
 def write_env(path, values):
     lines = []
     for key, value in values:
         clean = value.replace("\r", "").replace("\n", "")
-        lines.append(f"{key}={clean}")
+        lines.append(f"{key}={shlex.quote(clean)}")
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
     os.chmod(tmp, 0o600)
