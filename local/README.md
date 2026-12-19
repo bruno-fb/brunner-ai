@@ -1,93 +1,90 @@
-# Local All-in-Docker Variant
+# Local All-in-Docker Variant — Snowflake Cortex
 
-Run the exact same **Hermes Agent + Hermes Web UI + n8n + OpenRouter** stack locally on macOS, Linux, Windows (WSL2), a home mini-PC, or a Proxmox Docker LXC—with an optional **Tailscale sidecar** for private MagicDNS HTTPS access.
+Run Hermes Agent, Hermes Web UI, and n8n locally on Linux, macOS, or Windows through WSL2. Hermes sends model requests to your Snowflake Cortex AI Gateway; the stack itself runs in Docker.
 
-All runtime state (`local/data/`) and secrets (`local/.env`) are gitignored so nothing sensitive can be committed.
+## 1. Prerequisites
 
----
+- Docker Engine and Docker Compose v2 (Docker Desktop with WSL2 integration on Windows).
+- Python 3 and PyYAML on the host used to run `init.sh` (`sudo apt install python3-yaml` on Ubuntu/WSL).
+- A Snowflake Cortex AI Gateway endpoint, a bearer token, and a model ID available to that token's role.
 
-## 1. Quick Start (Localhost Mode — 2 Minutes)
+## 2. Configure Snowflake
+
+In Snowsight:
+
+```sql
+SHOW AI GATEWAYS;
+DESCRIBE AI GATEWAY SNOWFLAKE;
+```
+
+Copy the exact `base_url` returned by Snowflake. Do not build the URL manually.
+
+Edit `.env` after initialization:
+
+```dotenv
+SNOWFLAKE_AI_GATEWAY_URL=https://<account-host>/api/v2/aigateways/SNOWFLAKE
+SNOWFLAKE_TOKEN=<your-PAT-or-bearer-token>
+SNOWFLAKE_MODEL=<model-id-enabled-in-your-gateway>
+```
+
+The gateway URL is the base URL only. The init script appends `/v1` for Hermes' OpenAI Chat Completions-compatible custom provider. The PAT is a secret; keep `local/.env` private and never commit it.
+
+## 3. Start the stack
+
+From a bash shell (WSL on Windows):
 
 ```bash
 cd local
-
-# 1. Initialize local/.env (auto-generates random keys) and local/data/
 ./init.sh
-
-# 2. Add your OpenRouter API key to local/.env (free account works with openrouter/free)
-#    OPENROUTER_API_KEY=sk-or-v1-...
-#    Then re-sync Hermes config:
-./init.sh
-
-# 3. Start Hermes Agent, Hermes Web UI, and n8n
 docker compose up -d
 ```
 
-Open your apps locally:
+Open:
 
 | App | Local URL |
 | --- | --- |
-| **Hermes Web UI** | `http://localhost:9119` |
-| **n8n Workflows** | `http://localhost:5678` |
-| **Hermes OpenAI-Compatible API** | `http://localhost:8642/v1` (or `http://hermes-agent:8642/v1` from inside n8n) |
+| Hermes Web UI | http://localhost:9119 |
+| n8n | http://localhost:5678 |
+| Hermes API | http://localhost:8642/v1 |
 
-### Wire n8n to Hermes Agent
-1. Open n8n (`http://localhost:5678`) and create your local owner account.
-2. Import `../app/n8n-workflows/hermes-agent-starter.json` (**Workflows → Add workflow → ⋮ → Import from File**).
-3. In the **Ask Hermes Agent** node, create a **Header Auth** credential:
-   - **Name:** `Authorization`
-   - **Value:** `Bearer <HERMES_API_KEY from local/.env>`
-4. Click **Test workflow**.
+If `init.sh` reports missing Snowflake settings, fill in the three `SNOWFLAKE_*` values and run it again. It writes the custom provider configuration to `local/data/hermes/config.yaml` and the token to a private Hermes environment file.
 
----
+## 4. n8n ↔ Hermes
 
-## 2. Optional Tailscale Sidecar Mode (Private HTTPS on Your Tailnet)
+1. Open n8n and create the local owner account.
+2. Import `../app/n8n-workflows/hermes-agent-starter.json`.
+3. In the Ask Hermes Agent node, create a Header Auth credential:
+   - Name: `Authorization`
+   - Value: `Bearer <HERMES_API_KEY from local/.env>`
+4. Test the workflow. n8n calls Hermes at `http://hermes-agent:8642/v1/chat/completions`; Hermes calls Snowflake Cortex.
 
-Enable the built-in `tailscale` Docker profile to expose the local stack privately over Tailscale HTTPS—no open router ports, no `/dev/net/tun` required (uses userspace networking so it works on macOS, Windows, Linux, and unprivileged Proxmox LXCs).
+## 5. Model availability and protocol support
 
-1. Ensure **MagicDNS** and **HTTPS Certificates** are enabled in your **Tailscale Admin Console → DNS**.
-2. In `local/.env`, set `TS_AUTHKEY`:
-   - **Recommended (non-expiring OAuth secret):**
-     ```env
-     TS_AUTHKEY=tskey-client-XXXX?ephemeral=false&preauthorized=true
-     TS_EXTRA_ARGS=--advertise-tags=tag:ai-lab
-     ```
-   - **Or a standard reusable auth key:**
-     ```env
-     TS_AUTHKEY=tskey-auth-XXXX
-     TS_EXTRA_ARGS=
-     ```
-3. Start the stack with the `tailscale` profile:
-   ```bash
-   docker compose --profile tailscale up -d
-   ```
-4. Look up the sidecar's MagicDNS address:
-   ```bash
-   docker exec ai-lab-tailscale tailscale status
-   ```
-5. Update the URL & proxy variables in `local/.env` to match your `<hostname>.<tailnet>.ts.net` address (see comments in `.env.example`), then run:
-   ```bash
-   ./init.sh
-   docker compose --profile tailscale up -d
-   ```
+The gateway's model specification controls which models it exposes. An administrator can use a wildcard model entry (`name: '*'`) to expose all models the account is entitled to use, without hardcoding a catalog. Snowflake model-level privileges still apply. Set `SNOWFLAKE_MODEL` to the exact model identifier you want Hermes to use.
 
-Your private tailnet URLs (matching the OCI cloud layout):
-- **Hermes Web UI:** `https://<hostname>.<tailnet>.ts.net`
-- **n8n:** `https://<hostname>.<tailnet>.ts.net:8443`
-- **Hermes API:** `https://<hostname>.<tailnet>.ts.net:8642/v1`
+This Hermes provider configuration uses Chat Completions. Snowflake's Claude models use the Anthropic Messages API, not Chat Completions; Claude requires a separate Anthropic-compatible provider configuration and is not enabled by this setup.
 
-*(Optional: If you only want Tailscale access and don't need localhost ports bound, you can still keep `BIND_ADDRESS=127.0.0.1` so nothing listens on your LAN IP.)*
+## 6. Optional Tailscale Sidecar
 
----
+The existing optional Tailscale sidecar remains available:
 
-## 3. Changing Models, Upgrading & Backups
+```bash
+docker compose --profile tailscale up -d
+```
 
-- **Switch OpenRouter model:** Edit `OPENROUTER_MODEL` in `local/.env` (default: `openrouter/free`), run `./init.sh`, then `docker compose up -d` (or add `--profile tailscale`).
-- **Upgrade containers:**
-  ```bash
-  docker compose pull && docker compose up -d
-  # Or with Tailscale sidecar:
-  docker compose --profile tailscale pull && docker compose --profile tailscale up -d
-  ```
-- **Back up all local data:** Copy or archive `local/data/` (stop containers first with `docker compose down` for a clean SQLite snapshot).
-- **Linux UID/GID note:** On Linux hosts where your user ID isn't `1000`, set `LOCAL_UID=$(id -u)` and `LOCAL_GID=$(id -g)` in `local/.env` (and ensure `local/data/n8n` is owned by UID `1000` for n8n's `node` user).
+Follow the Tailscale environment comments in `.env.example` and the Tailscale Admin Console requirements. No public router ports are needed.
+
+## 7. Updates and backups
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Back up `local/data/` regularly. Stop containers before taking a clean SQLite snapshot:
+
+```bash
+docker compose down
+tar -czf ai-lab-backup.tar.gz data/
+docker compose up -d
+```
