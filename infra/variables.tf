@@ -174,20 +174,24 @@ variable "tailscale_tags" {
 }
 
 # -----------------------------------------------------------------------------
-# Application Configuration (Hermes Agent, OpenRouter, n8n)
+# -----------------------------------------------------------------------------
+# Application Configuration (Hermes Agent, Snowflake Cortex AI Gateway, n8n)
 # -----------------------------------------------------------------------------
 
-variable "openrouter_api_key" {
+variable "snowflake_token" {
   type        = string
-  default     = ""
   sensitive   = true
-  description = "OpenRouter API key (sk-or-...). Can be left empty on initial boot and synced later via lab-maintain workflow."
+  description = "Snowflake PAT or other supported bearer token for Cortex AI Gateway."
 }
 
-variable "openrouter_model" {
+variable "snowflake_ai_gateway_url" {
   type        = string
-  default     = "openrouter/free"
-  description = "Default OpenRouter model slug for Hermes Agent (defaults to OpenRouter's automatic free tool-calling router)."
+  description = "Exact base_url returned by DESCRIBE AI GATEWAY SNOWFLAKE."
+}
+
+variable "snowflake_model" {
+  type        = string
+  description = "Model identifier exposed by the gateway and authorized for the token's role."
 }
 
 variable "n8n_encryption_key" {
