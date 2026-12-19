@@ -9,7 +9,7 @@ Everything runs inside **GitHub Actions**—you do not need OpenTofu installed l
 You will configure four free/pay-as-you-go services:
 1. **Oracle Cloud Infrastructure (OCI)** — API key + S3-compatible state bucket (Always Free)
 2. **Tailscale** — Tailnet backed by your **GitHub Organization** + OAuth client
-3. **OpenRouter** — API key with optional spend limit (can be added later!)
+3. **Snowflake Cortex AI Gateway** — gateway URL, authorized model ID, and PAT/OAuth bearer token
 4. **GitHub Repository / Environment** — Secrets, Variables, and collaborator permissions
 
 ---
@@ -85,13 +85,37 @@ OCI Always Free includes 20 GB of Object Storage.
 
 ---
 
-## 4. OpenRouter Setup (Can Be Done Before or After Deploy)
+## 4. Snowflake Cortex AI Gateway Setup
 
-1. Create an account at [openrouter.ai](https://openrouter.ai) and add credits.
-2. Go to **Keys → Create Key**, optionally set a monthly **Credit Limit** (recommended so runaway workflows can't drain your balance), and copy the `sk-or-v1-...` key → `OPENROUTER_API_KEY`.
-3. *Tip:* You can leave `OPENROUTER_API_KEY` empty during your initial infrastructure deployment and add it later—just run **Actions → Lab Maintain & Upgrade → `sync-config`** once you add the secret.
+1. In Snowsight, run:
 
----
+   ```sql
+   SHOW AI GATEWAYS;
+   DESCRIBE AI GATEWAY SNOWFLAKE;
+   ```
+
+2. Copy the exact `base_url` returned by `DESCRIBE`. Do not construct it manually; private-connectivity accounts can use a different hostname.
+3. Ensure your Snowflake role has `USAGE` on the gateway and the required model privileges.
+4. To expose all models your account is authorized to use without maintaining a fixed list, an administrator can configure the gateway specification with:
+
+   ```yaml
+   schema_version: 1
+   models:
+     - name: '*'
+   logging:
+     enabled: true
+     capture_payload:
+       request_response: false
+   ```
+
+   This does not bypass model-level access controls. The role still needs access to each model. Review data governance before enabling payload capture; it is disabled here.
+
+5. Create a dedicated Snowflake service identity and generate a Programmatic Access Token (PAT) for initial setup. For production, prefer short-lived OAuth or key-pair JWT credentials where available. Send credentials as `Authorization: Bearer <token>`.
+6. Store the PAT as GitHub Actions Secret `SNOWFLAKE_TOKEN`. Store the exact gateway `base_url` as Variable `SNOWFLAKE_AI_GATEWAY_URL` and a model identifier exposed by the gateway as Variable `SNOWFLAKE_MODEL`.
+
+The Chat Completions endpoint supports all gateway model families except Claude. Claude uses the Anthropic Messages API and needs a separate Anthropic-compatible client path. This repository's Hermes integration currently configures Chat Completions; it does not claim Claude support.
+
+See [Snowflake Cortex AI Gateway setup](SNOWFLAKE-CORTEX-GATEWAY.md) for the smoke test and details.
 
 ## 5. Generate Random App & Encryption Secrets
 
@@ -136,7 +160,7 @@ Store all of the following as **Secrets** (not Variables) so GitHub automaticall
 | `TS_HOSTNAME` | Yes | Tailscale node name (e.g., `ai-lab`) |
 | `N8N_ENCRYPTION_KEY` | Yes | 32-char secret for n8n credential encryption |
 | `HERMES_API_KEY` | Yes | 32-char Bearer token for Hermes OpenAI-compatible API |
-| `OPENROUTER_API_KEY` | Optional* | OpenRouter API key (`sk-or-...`) — add anytime and run `sync-config` |
+| `SNOWFLAKE_TOKEN` | Yes | Snowflake PAT or other supported bearer token for Cortex AI Gateway |
 | `HERMES_DASHBOARD_SESSION_TOKEN` | Optional | Pinned Hermes Web UI session token (auto-generated on `/mnt/data` if blank) |
 | `SSH_PUBLIC_KEY` | Optional | Break-glass SSH public key (Tailscale SSH works without this) |
 
@@ -146,7 +170,8 @@ Non-identifying knobs that the operator can adjust anytime:
 
 | Variable Name | Default | Description |
 | --- | --- | --- |
-| `OPENROUTER_MODEL` | `openrouter/free` | Default OpenRouter model slug for Hermes Agent (free tool-calling router; switch to any paid model anytime) |
+| `SNOWFLAKE_AI_GATEWAY_URL` | — | Exact gateway base URL returned by `DESCRIBE AI GATEWAY SNOWFLAKE` |
+| `SNOWFLAKE_MODEL` | — | Model ID exposed by the gateway and permitted to the token role |
 | `LAB_TIMEZONE` | `UTC` | IANA timezone for n8n schedules (e.g., `America/Chicago`) |
 | `AVAILABILITY_DOMAIN_INDEX` | `0` | OCI Availability Domain index (`0`, `1`, or `2` if an AD is out of A1 capacity) |
 | `HERMES_IMAGE_TAG` | `latest` | Docker image tag for `nousresearch/hermes-agent` |
@@ -162,7 +187,8 @@ Non-identifying knobs that the operator can adjust anytime:
    - *If OCI reports `Out of host capacity`*: change `AVAILABILITY_DOMAIN_INDEX` to `1` (or `2`) in GitHub Variables and re-run `Infra Apply`.
 3. Wait **3–5 minutes** after `Infra Apply` succeeds for cloud-init to finish installing Docker, mounting `/mnt/data`, joining Tailscale, and pulling the ARM64 containers.
 4. Verify in **Tailscale Admin Console → Machines** that your new node appears as connected (tagged `tag:ai-lab`).
-5. Run **Actions → Lab Maintain & Upgrade → Run workflow** with `action: status` to confirm `/mnt/data` (75 GB), all three containers (`hermes-agent`, `hermes-dashboard`, `n8n`), and all three Tailscale Serve HTTPS routes are healthy.
+5. Run **Actions → Lab Maintain & Upgrade → Run workflow** with `action: sync-config` to deliver the Snowflake token over private Tailscale SSH and activate the Hermes provider. The PAT is not stored in Terraform state or OCI instance metadata.
+6. Run **Actions → Lab Maintain & Upgrade → Run workflow** with `action: status` to confirm `/mnt/data` (75 GB), all three containers (`hermes-agent`, `hermes-dashboard`, `n8n`), and all three Tailscale Serve HTTPS routes are healthy.
 
 ---
 
@@ -177,5 +203,5 @@ Non-identifying knobs that the operator can adjust anytime:
    - Open the **Ask Hermes Agent** node → create a **Header Auth** credential:
      - **Name:** `Authorization`
      - **Value:** `Bearer <your HERMES_API_KEY>`
-   - Click **Test workflow** to confirm n8n talks to Hermes over the private Docker bridge (`http://hermes-agent:8642/v1/chat/completions`) and Hermes responds via OpenRouter.
-4. *(Optional)* In n8n, you can also add a direct **OpenRouter** credential using **OpenAI API** credentials with Base URL `https://openrouter.ai/api/v1` and your `OPENROUTER_API_KEY` if you want n8n AI Agent nodes to call OpenRouter directly alongside Hermes.
+   - Click **Test workflow** to confirm n8n talks to Hermes over the private Docker bridge (`http://hermes-agent:8642/v1/chat/completions`) and Hermes responds via Snowflake Cortex AI Gateway.
+4. n8n can call Hermes through the private Docker bridge. Hermes is responsible for sending inference to Snowflake Cortex.

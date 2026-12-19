@@ -5,8 +5,6 @@ locals {
     "TS_AUTH_KEY='${replace(var.tailscale_auth_key, "'", "'\\''")}'",
     "TS_HOSTNAME='${replace(var.tailscale_hostname, "'", "'\\''")}'",
     "TS_TAGS='${replace(var.tailscale_tags, "'", "'\\''")}'",
-    "OPENROUTER_API_KEY='${replace(var.openrouter_api_key, "'", "'\\''")}'",
-    "OPENROUTER_MODEL='${replace(var.openrouter_model, "'", "'\\''")}'",
     "N8N_ENCRYPTION_KEY='${replace(var.n8n_encryption_key, "'", "'\\''")}'",
     "HERMES_API_KEY='${replace(var.hermes_api_key, "'", "'\\''")}'",
     "HERMES_DASHBOARD_SESSION_TOKEN='${replace(var.hermes_dashboard_session_token, "'", "'\\''")}'",

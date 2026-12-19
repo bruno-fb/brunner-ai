@@ -174,21 +174,9 @@ variable "tailscale_tags" {
 }
 
 # -----------------------------------------------------------------------------
-# Application Configuration (Hermes Agent, OpenRouter, n8n)
 # -----------------------------------------------------------------------------
-
-variable "openrouter_api_key" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "OpenRouter API key (sk-or-...). Can be left empty on initial boot and synced later via lab-maintain workflow."
-}
-
-variable "openrouter_model" {
-  type        = string
-  default     = "openrouter/free"
-  description = "Default OpenRouter model slug for Hermes Agent (defaults to OpenRouter's automatic free tool-calling router)."
-}
+# Application Configuration (Hermes Agent, Snowflake Cortex AI Gateway, n8n)
+# -----------------------------------------------------------------------------
 
 variable "n8n_encryption_key" {
   type        = string
