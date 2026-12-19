@@ -98,35 +98,41 @@ write_env_file(
     ],
 )
 
-# Update model.provider & model.default in config.yaml while preserving any
-# custom user sections (tools, memory, skills, gateways, etc.).
-model_slug = os.environ["SNOWFLAKE_MODEL"]
-gateway_url = os.environ["SNOWFLAKE_AI_GATEWAY_URL"].rstrip("/") + "/v1"
-try:
-    import yaml  # installed with cloud-init on Ubuntu 24.04
+# Only configure the Snowflake provider after credentials and model settings have
+# arrived through the private Tailscale maintenance workflow. Initial cloud boot
+# intentionally starts without a model credential in OCI instance metadata.
+if [[ -n "${SNOWFLAKE_TOKEN}" && -n "${SNOWFLAKE_AI_GATEWAY_URL}" && -n "${SNOWFLAKE_MODEL}" ]]; then
+  model_slug = os.environ["SNOWFLAKE_MODEL"]
+  gateway_url = os.environ["SNOWFLAKE_AI_GATEWAY_URL"].rstrip("/") + "/v1"
+  try:
+      import yaml  # installed with cloud-init on Ubuntu 24.04
+  
+      data = {}
+      if hermes_cfg.exists():
+          loaded = yaml.safe_load(hermes_cfg.read_text(encoding="utf-8"))
+          if isinstance(loaded, dict):
+              data = loaded
+      model_section = data.get("model")
+      if not isinstance(model_section, dict):
+          model_section = {}
+      model_section["provider"] = "custom:snowflake-cortex"
+      model_section["default"] = model_slug
+      providers = data.get("custom_providers")
+      if not isinstance(providers, list):
+          providers = []
+      providers = [p for p in providers if not isinstance(p, dict) or p.get("name") != "snowflake-cortex"]
+      providers.append({"name": "snowflake-cortex", "base_url": gateway_url,
+                        "key_env": "SNOWFLAKE_TOKEN", "api_mode": "chat_completions"})
+      data["custom_providers"] = providers
+      data["model"] = model_section
+  
+      tmp_cfg = hermes_cfg.with_suffix(".yaml.tmp")
+      tmp_cfg.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+      os.chmod(tmp_cfg, 0o600)
+      tmp_cfg.replace(hermes_cfg)
+  except ImportError as exc:
+      raise SystemExit("PyYAML is required to render Hermes config; install python3-yaml.") from exc
+else
+  echo "[render-config] Snowflake provider not configured yet; waiting for secure sync-config."
+fi
 
-    data = {}
-    if hermes_cfg.exists():
-        loaded = yaml.safe_load(hermes_cfg.read_text(encoding="utf-8"))
-        if isinstance(loaded, dict):
-            data = loaded
-    model_section = data.get("model")
-    if not isinstance(model_section, dict):
-        model_section = {}
-    model_section["provider"] = "custom:snowflake-cortex"
-    model_section["default"] = model_slug
-    providers = data.get("custom_providers")
-    if not isinstance(providers, list):
-        providers = []
-    providers = [p for p in providers if not isinstance(p, dict) or p.get("name") != "snowflake-cortex"]
-    providers.append({"name": "snowflake-cortex", "base_url": gateway_url,
-                      "key_env": "SNOWFLAKE_TOKEN", "api_mode": "chat_completions"})
-    data["custom_providers"] = providers
-    data["model"] = model_section
-
-    tmp_cfg = hermes_cfg.with_suffix(".yaml.tmp")
-    tmp_cfg.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
-    os.chmod(tmp_cfg, 0o600)
-    tmp_cfg.replace(hermes_cfg)
-except ImportError as exc:
-    raise SystemExit("PyYAML is required to render Hermes config; install python3-yaml.") from exc
