@@ -69,7 +69,8 @@ def main() -> int:
     for index, model in enumerate(models, 1):
         name = model.get("name", "")
         status = model.get("lifecycle_status") or "status unknown"
-        print(f"{index:>3}. {name}  [{status}]")
+        note = " — Claude Messages adapter not configured" if str(name).lower().startswith("claude-") else ""
+        print(f"{index:>3}. {name}  [{status}]{note}")
 
     if not args.select:
         print(f"\n{len(models)} models visible. Run with --select to choose one.")
@@ -81,6 +82,9 @@ def main() -> int:
             return 0
         if choice.isdigit() and 1 <= int(choice) <= len(models):
             selected = str(models[int(choice) - 1].get("name", ""))
+            if selected.lower().startswith("claude-"):
+                print("Claude requires the separate Anthropic Messages integration, which is not enabled in this Hermes setup.")
+                continue
             lines = ENV_FILE.read_text(encoding="utf-8").splitlines()
             replaced = False
             output = []
