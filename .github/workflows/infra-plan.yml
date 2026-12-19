@@ -102,16 +102,12 @@ jobs:
           TF_VAR_state_encryption_passphrase: ${{ secrets.TOFU_STATE_ENCRYPTION_PASSPHRASE }}
           TF_VAR_tailscale_auth_key: ${{ secrets.TS_OAUTH_SECRET }}
           TF_VAR_tailscale_hostname: ${{ secrets.TS_HOSTNAME || 'ai-lab' }}
-          TF_VAR_snowflake_token: ${{ secrets.SNOWFLAKE_TOKEN }}
-          TF_VAR_snowflake_ai_gateway_url: ${{ vars.SNOWFLAKE_AI_GATEWAY_URL }}
-          TF_VAR_snowflake_model: ${{ vars.SNOWFLAKE_MODEL }}
           TF_VAR_n8n_encryption_key: ${{ secrets.N8N_ENCRYPTION_KEY }}
           TF_VAR_hermes_api_key: ${{ secrets.HERMES_API_KEY }}
           TF_VAR_hermes_dashboard_session_token: ${{ secrets.HERMES_DASHBOARD_SESSION_TOKEN }}
           TF_VAR_ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
           TF_VAR_project_name: ${{ vars.PROJECT_NAME || 'ai-lab' }}
           TF_VAR_availability_domain_index: ${{ vars.AVAILABILITY_DOMAIN_INDEX || '0' }}
-          
           TF_VAR_timezone: ${{ vars.LAB_TIMEZONE || 'UTC' }}
           TF_VAR_hermes_image_tag: ${{ vars.HERMES_IMAGE_TAG || 'latest' }}
           TF_VAR_n8n_image_tag: ${{ vars.N8N_IMAGE_TAG || 'latest' }}
