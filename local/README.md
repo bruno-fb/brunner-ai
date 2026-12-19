@@ -29,7 +29,21 @@ SNOWFLAKE_MODEL=<model-id-enabled-in-your-gateway>
 
 The gateway URL is the base URL only. The init script appends `/v1` for Hermes' OpenAI Chat Completions-compatible custom provider. The PAT is a secret; keep `local/.env` private and never commit it.
 
-## 3. Start the stack
+## 3. Discover models for your Snowflake role
+
+Install the helper dependencies and set `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, and (optionally) `SNOWFLAKE_ROLE` in `.env`:
+
+```bash
+python -m pip install -r requirements.txt
+python list-models.py
+python list-models.py --select
+```
+
+The helper runs `SHOW CORTEX BASE MODELS IN SCHEMA SNOWFLAKE.MODELS`. Snowflake filters the results to models visible to the current role, including lifecycle status. `--select` writes your choice to `SNOWFLAKE_MODEL`; run `./init.sh` afterwards. This is SQL-based discovery, not an assumed `/v1/models` gateway endpoint.
+
+To let the gateway expose the entire account-authorized model set without maintaining an allowlist, an administrator must set `models: [{name: '*'}]` in the gateway specification. Your role still needs model-level access.
+
+## 4. Start the stack
 
 From a bash shell (WSL on Windows):
 
@@ -49,7 +63,7 @@ Open:
 
 If `init.sh` reports missing Snowflake settings, fill in the three `SNOWFLAKE_*` values and run it again. It writes the custom provider configuration to `local/data/hermes/config.yaml` and the token to a private Hermes environment file.
 
-## 4. n8n ↔ Hermes
+## 5. n8n ↔ Hermes
 
 1. Open n8n and create the local owner account.
 2. Import `../app/n8n-workflows/hermes-agent-starter.json`.
@@ -58,13 +72,13 @@ If `init.sh` reports missing Snowflake settings, fill in the three `SNOWFLAKE_*`
    - Value: `Bearer <HERMES_API_KEY from local/.env>`
 4. Test the workflow. n8n calls Hermes at `http://hermes-agent:8642/v1/chat/completions`; Hermes calls Snowflake Cortex.
 
-## 5. Model availability and protocol support
+## 6. Model availability and protocol support
 
 The gateway's model specification controls which models it exposes. An administrator can use a wildcard model entry (`name: '*'`) to expose all models the account is entitled to use, without hardcoding a catalog. Snowflake model-level privileges still apply. Set `SNOWFLAKE_MODEL` to the exact model identifier you want Hermes to use.
 
 This Hermes provider configuration uses Chat Completions. Snowflake's Claude models use the Anthropic Messages API, not Chat Completions; Claude requires a separate Anthropic-compatible provider configuration and is not enabled by this setup.
 
-## 6. Optional Tailscale Sidecar
+## 7. Optional Tailscale Sidecar
 
 The existing optional Tailscale sidecar remains available:
 
@@ -74,7 +88,7 @@ docker compose --profile tailscale up -d
 
 Follow the Tailscale environment comments in `.env.example` and the Tailscale Admin Console requirements. No public router ports are needed.
 
-## 7. Updates and backups
+## 8. Updates and backups
 
 ```bash
 docker compose pull
