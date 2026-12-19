@@ -131,7 +131,7 @@ try:
 except ImportError:
     if not hermes_cfg.exists():
         hermes_cfg.write_text(
-            f"model:\n  provider: openrouter\n  default: {model_slug}\n",
+            f"custom_providers:\\n  - name: snowflake-cortex\\n    base_url: {gateway_url}\\n    key_env: SNOWFLAKE_TOKEN\\n    api_mode: chat_completions\\nmodel:\n  provider: custom:snowflake-cortex\n  default: {model_slug}\n",
             encoding="utf-8",
         )
         os.chmod(hermes_cfg, 0o600)
