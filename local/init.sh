@@ -100,7 +100,7 @@ if [[ -z "${SNOWFLAKE_AI_GATEWAY_URL}" || -z "${SNOWFLAKE_MODEL}" || -z "${SNOWF
   echo "[init] Set SNOWFLAKE_AI_GATEWAY_URL, SNOWFLAKE_MODEL and SNOWFLAKE_TOKEN in local/.env."
   echo "[init] The gateway URL must be the exact base_url from DESCRIBE AI GATEWAY SNOWFLAKE."
 else
-  export SNOWFLAKE_AI_GATEWAY_URL SNOWFLAKE_MODEL
+  export HERMES_DIR SNOWFLAKE_AI_GATEWAY_URL SNOWFLAKE_MODEL
   python3 - <<'PYCFG'
 import os
 from pathlib import Path
@@ -138,7 +138,7 @@ fi
 
 echo ""
 echo "[init] Local AI Lab is ready!"
-if [[ -z "${OPENROUTER_API_KEY}" ]]; then
+if [[ -z "${SNOWFLAKE_TOKEN}" || -z "${SNOWFLAKE_AI_GATEWAY_URL}" || -z "${SNOWFLAKE_MODEL}" ]]; then
   echo "  -> Configure Snowflake Cortex in local/.env and re-run ./init.sh"
 fi
 echo "  -> Localhost mode : cd local && docker compose up -d"
