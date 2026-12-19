@@ -202,4 +202,4 @@ Non-identifying knobs that the operator can adjust anytime:
      - **Name:** `Authorization`
      - **Value:** `Bearer <your HERMES_API_KEY>`
    - Click **Test workflow** to confirm n8n talks to Hermes over the private Docker bridge (`http://hermes-agent:8642/v1/chat/completions`) and Hermes responds via Snowflake Cortex AI Gateway.
-4. *(Optional)* In n8n, you can also add a direct **OpenRouter** credential using **OpenAI API** credentials with Base URL `https://openrouter.ai/api/v1` and your `OPENROUTER_API_KEY` if you want n8n AI Agent nodes to call OpenRouter directly alongside Hermes.
+4. n8n can call Hermes through the private Docker bridge. Hermes is responsible for sending inference to Snowflake Cortex.
