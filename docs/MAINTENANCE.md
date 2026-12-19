@@ -19,10 +19,10 @@ On every boot, `/usr/local/bin/ai-lab-bootstrap.sh` checks `blkid` on `/dev/orac
 
 All common operations live under **Actions → Lab Maintain & Upgrade**:
 
-- **Rotate or add `OPENROUTER_API_KEY`**:
-  1. Update `OPENROUTER_API_KEY` in **Settings → Secrets and variables → Actions → Secrets**.
+- **Rotate the Snowflake token or change the active model**:
+  1. Update Secret `SNOWFLAKE_TOKEN` and/or Variables `SNOWFLAKE_AI_GATEWAY_URL` and `SNOWFLAKE_MODEL` in **Settings → Secrets and variables → Actions**.
   2. Run **Lab Maintain & Upgrade** with `action: sync-config`.
-  3. Zero VM downtime or rebuild—containers recreate with the updated `.env` in ~20 seconds.
+  3. The PAT is delivered to the VM over the private Tailscale SSH session and stored only on the persistent data volume; it is not placed in Terraform state or OCI instance metadata.
 - **Upgrade Hermes Agent & n8n containers**:
   1. Run **Lab Maintain & Upgrade** with `action: upgrade` (or `sync-config-and-upgrade` if you also updated `app/docker-compose.yml` or scripts in git).
   2. Automatically creates a timestamped snapshot in `/mnt/data/backups/` before pulling new ARM64 images and restarting containers.
