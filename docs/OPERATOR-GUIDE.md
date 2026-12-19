@@ -43,23 +43,17 @@ Because Hermes exposes an OpenAI-compatible API at `http://hermes-agent:8642/v1`
 
 ---
 
-## 4. Changing the AI Model (OpenRouter)
+## 4. Changing the AI Model (Snowflake Cortex)
 
-You can switch which AI model Hermes Agent uses anytime—no terminal required:
+The model must be exposed by your Snowflake AI Gateway and permitted to the role represented by your token.
 
-1. In GitHub, open this repository and go to **Settings → Secrets and variables → Actions → Variables**.
-2. Edit **`OPENROUTER_MODEL`** and set it to any model slug from [openrouter.ai/models](https://openrouter.ai/models). Good everyday options:
-   - `openrouter/free` — **default**: OpenRouter's automatic free router (picks an active zero-cost model with tool calling, no credits required)
-   - `anthropic/claude-sonnet-4.5` — strong all-around reasoning & tool use (uses credits)
-   - `google/gemini-2.5-flash` — very fast and inexpensive (uses credits)
-   - `openai/gpt-4o-mini` — fast, low-cost everyday helper (uses credits)
-   - `nousresearch/hermes-4-70b` — Nous Research's open-weights Hermes model (uses credits)
-   - `openrouter/auto` — lets OpenRouter pick automatically across paid models
-3. Go to the **Actions** tab → **Lab Maintain & Upgrade** → **Run workflow**.
-4. Choose **`sync-config`** and click the green **Run workflow** button.
-5. In about 30 seconds, Hermes will restart using the new model!
+1. In GitHub, open **Settings → Secrets and variables → Actions**.
+2. Set Secret `SNOWFLAKE_TOKEN` to your Snowflake PAT or supported bearer token.
+3. Set Variable `SNOWFLAKE_AI_GATEWAY_URL` to the exact `base_url` returned by `DESCRIBE AI GATEWAY SNOWFLAKE`.
+4. Set Variable `SNOWFLAKE_MODEL` to the exact model ID you want to use.
+5. Run **Actions → Lab Maintain & Upgrade → sync-config** to update the private VM configuration.
 
----
+The gateway can expose every model available to your account through a wildcard model entry in its specification. That does not bypass model-level privileges. Hermes currently uses the OpenAI Chat Completions API path; Claude requires the separate Anthropic Messages API path.
 
 ## 5. Updating Apps & Backing Up Your Data
 
@@ -78,5 +72,5 @@ Whenever you want to pull the newest versions of Hermes Agent and n8n (while aut
 ## 6. Getting Help / Troubleshooting
 
 - **Can't reach the URLs?** Check that **Tailscale** is turned on and signed in on your computer.
-- **Hermes says API key missing or out of credits?** Let your OpenRouter sponsor know so they can top up credits or rotate `OPENROUTER_API_KEY` in GitHub Secrets and run `sync-config`.
+- **Hermes says API key missing or out of credits?** Let your Snowflake Cortex sponsor know so they can top up credits or rotate `OPENROUTER_API_KEY` in GitHub Secrets and run `sync-config`.
 - **Something broke after an update?** Every upgrade saves a backup first—just ping your tech support contact and they can roll back in minutes using [docs/MAINTENANCE.md](MAINTENANCE.md).
