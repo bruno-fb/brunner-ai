@@ -74,7 +74,7 @@ The inherited OCI sizing and free-tier eligibility depend on current Oracle acco
 
 ## Documentation
 
-- [OCI setup guide](docs/SETUP.md)
+- [Snowflake Cortex AI Gateway setup](docs/SNOWFLAKE-CORTEX-GATEWAY.md) — Discover the gateway endpoint, configure model exposure and credentials, and smoke-test inference.\n- [OCI setup guide](docs/SETUP.md)
 - [Local Docker guide](local/README.md)
 - [Operator guide](docs/OPERATOR-GUIDE.md)
 - [Maintenance runbook](docs/MAINTENANCE.md)
