@@ -60,8 +60,9 @@ jobs:
         if: inputs.action == 'sync-config-and-upgrade' || inputs.action == 'sync-config'
         env:
           TS_HOST: ${{ secrets.TS_HOSTNAME || 'ai-lab' }}
-          NEW_OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          NEW_OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+          NEW_SNOWFLAKE_TOKEN: ${{ secrets.SNOWFLAKE_TOKEN }}
+          NEW_SNOWFLAKE_AI_GATEWAY_URL: ${{ vars.SNOWFLAKE_AI_GATEWAY_URL }}
+          NEW_SNOWFLAKE_MODEL: ${{ vars.SNOWFLAKE_MODEL }}
           NEW_N8N_ENCRYPTION_KEY: ${{ secrets.N8N_ENCRYPTION_KEY }}
           NEW_HERMES_API_KEY: ${{ secrets.HERMES_API_KEY }}
           NEW_HERMES_DASHBOARD_SESSION_TOKEN: ${{ secrets.HERMES_DASHBOARD_SESSION_TOKEN }}
@@ -77,8 +78,9 @@ jobs:
             'sudo bash -c "set +x; set -euo pipefail; trap '\''rm -f /run/ai-lab-sync.env'\'' EXIT; install -m 0600 /dev/null /run/ai-lab-sync.env; cat > /run/ai-lab-sync.env; set -a; source /run/ai-lab-sync.env; set +a; /usr/local/bin/ai-lab-maintain.sh sync-config"'
           import os, shlex
           keys = [
-              "NEW_OPENROUTER_API_KEY",
-              "NEW_OPENROUTER_MODEL",
+              "NEW_SNOWFLAKE_TOKEN",
+              "NEW_SNOWFLAKE_AI_GATEWAY_URL",
+              "NEW_SNOWFLAKE_MODEL",
               "NEW_N8N_ENCRYPTION_KEY",
               "NEW_HERMES_API_KEY",
               "NEW_HERMES_DASHBOARD_SESSION_TOKEN",
