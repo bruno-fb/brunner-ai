@@ -4,7 +4,7 @@ A personal learning and experimentation project for building a private, self-hos
 
 > **Learning project:** I'm making these changes to learn how to design, deploy, secure, and operate AI infrastructure; integrate agent frameworks with governed model APIs; and understand cloud automation, observability, and multi-model orchestration. This is an independent community project, not an official Snowflake, Nous Research, or Oracle implementation.
 
-This repository started as a fork of [brunner-labs/brunner-ai](https://github.com/brunner-labs/brunner-ai). The original project's infrastructure approach—OCI, OpenTofu, Tailscale, Docker Compose, and GitHub Actions—is retained as the foundation. The intended model-routing migration is from OpenRouter to Snowflake Cortex AI Gateway.
+This repository started as a fork of [brunner-labs/brunner-ai](https://github.com/brunner-labs/brunner-ai). The original project's infrastructure approach—OCI, OpenTofu, Tailscale, Docker Compose, and GitHub Actions—is retained as the foundation. The model-routing layer is being migrated to Snowflake Cortex AI Gateway.
 
 ## Project status
 
@@ -79,7 +79,7 @@ The inherited OCI sizing and free-tier eligibility depend on current Oracle acco
 - [Operator guide](docs/OPERATOR-GUIDE.md)
 - [Maintenance runbook](docs/MAINTENANCE.md)
 
-These documents are being migrated from the upstream OpenRouter-based setup. Until the migration is complete, treat any remaining provider-specific instructions in the linked guides as legacy and do not configure OpenRouter for this project.
+The local guide and core setup/operator paths have been updated for Snowflake. The migration is still under validation; review the draft pull request and do not apply cloud changes until CI and a live Snowflake smoke test pass.
 
 ## Repository layout
 
