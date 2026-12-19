@@ -19,7 +19,14 @@ DESCRIBE AI GATEWAY SNOWFLAKE;
 
 Copy the exact `base_url` returned by Snowflake. Do not build the URL manually.
 
-Edit `.env` after initialization:
+First create the local environment file and persistent directories:
+
+```bash
+cd local
+./init.sh
+```
+
+The script creates `local/.env` and generates app secrets; it can be run before the Snowflake values are filled in. Then edit `.env`:
 
 ```dotenv
 SNOWFLAKE_AI_GATEWAY_URL=https://<account-host>/api/v2/aigateways/SNOWFLAKE
@@ -45,10 +52,9 @@ To let the gateway expose the entire account-authorized model set without mainta
 
 ## 4. Start the stack
 
-From a bash shell (WSL on Windows):
+From the `local/` directory in a bash shell (WSL on Windows):
 
 ```bash
-cd local
 ./init.sh
 docker compose up -d
 ```
