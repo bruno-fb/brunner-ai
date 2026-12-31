@@ -22,10 +22,3 @@ locals {
     null
   )
 }
-
-lifecycle {
-  precondition {
-    condition     = local.ubuntu_image_id != null
-    error_message = "No compatible Ubuntu 24.04 ARM64 image was found in this OCI region and compartment."
-  }
-}
