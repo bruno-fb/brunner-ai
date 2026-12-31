@@ -40,7 +40,8 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
-          ping: ${{ secrets.TS_HOSTNAME || 'ai-lab' }}
+          ping: 100.109.104.40
+          #ping: ${{ secrets.TS_HOSTNAME || 'ai-lab' }}
 
       - name: Sync latest compose & maintenance scripts to VM
         if: inputs.action == 'sync-config-and-upgrade' || inputs.action == 'sync-config' || inputs.action == 'refresh-workflows' || inputs.action == 'upgrade'
