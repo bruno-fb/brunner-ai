@@ -1,3 +1,4 @@
+
 name: Lab Maintain & Upgrade (Tailscale SSH)
 
 on:
@@ -7,14 +8,14 @@ on:
         description: "Maintenance action to run on the AI Lab VM"
         type: choice
         required: true
-        default: sync-config-and-upgrade
+        default: status
         options:
+          - status
           - sync-config-and-upgrade
           - sync-config
           - refresh-workflows
           - upgrade
           - backup
-          - status
           - repair-serve
           - reboot
 
@@ -30,6 +31,11 @@ jobs:
     name: Run ${{ inputs.action }} over Tailscale
     runs-on: ubuntu-latest
     environment: production
+
+    env:
+      TS_HOST: "100.109.104.40"
+      ACTION: ${{ inputs.action }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,14 +47,21 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           ping: 100.109.104.40
-          #ping: ${{ secrets.TS_HOSTNAME || 'ai-lab' }}
 
-      - name: Sync latest compose & maintenance scripts to VM
-        if: inputs.action == 'sync-config-and-upgrade' || inputs.action == 'sync-config' || inputs.action == 'refresh-workflows' || inputs.action == 'upgrade'
-        env:
-          TS_HOST: ${{ secrets.TS_HOSTNAME || 'ai-lab' }}
+      - name: Verify Tailscale and SSH connectivity
         run: |
           set -euo pipefail
+          echo "Checking Tailscale connectivity..."
+          tailscale ping "$TS_HOST"
+          echo "Checking SSH connectivity..."
+          timeout 10 bash -c 'cat < /dev/null > /dev/tcp/'"$TS_HOST"'/22'
+          echo "SSH port is reachable."
+
+      - name: Sync latest compose and maintenance scripts
+        if: inputs.action == 'sync-config-and-upgrade' || inputs.action == 'sync-config' || inputs.action == 'refresh-workflows' || inputs.action == 'upgrade'
+        run: |
+          set -euo pipefail
+
           tar -czf - \
             app/docker-compose.yml \
             app/scripts/ai-lab-bootstrap.sh \
@@ -56,13 +69,40 @@ jobs:
             app/scripts/render-config.sh \
             app/n8n-workflows \
             app/hermes-skills \
-          | ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
-            'sudo bash -c "set -euo pipefail; SYNC_DIR=\"\$(mktemp -d /run/ai-lab-sync.XXXXXX)\"; chmod 0700 \"\$SYNC_DIR\"; trap '\''rm -rf \"\$SYNC_DIR\"'\'' EXIT; tar -xzf - -C \"\$SYNC_DIR\"; install -m 0644 \"\$SYNC_DIR/app/docker-compose.yml\" /opt/ai-lab/docker-compose.yml; install -m 0644 \"\$SYNC_DIR/app/docker-compose.yml\" /mnt/data/config/docker-compose.yml; install -m 0755 \"\$SYNC_DIR/app/scripts/ai-lab-bootstrap.sh\" /usr/local/bin/ai-lab-bootstrap.sh; install -m 0755 \"\$SYNC_DIR/app/scripts/ai-lab-maintain.sh\" /usr/local/bin/ai-lab-maintain.sh; install -m 0755 \"\$SYNC_DIR/app/scripts/render-config.sh\" /usr/local/bin/render-config.sh; mkdir -p /opt/ai-lab/templates /mnt/data/n8n-templates /opt/ai-lab/hermes-skills /mnt/data/hermes/skills; cp -f \"\$SYNC_DIR\"/app/n8n-workflows/*.json /opt/ai-lab/templates/; cp -f \"\$SYNC_DIR\"/app/n8n-workflows/*.json /mnt/data/n8n-templates/; chown -R 1000:1000 /mnt/data/n8n-templates; cp -rf \"\$SYNC_DIR/app/hermes-skills/.\" /opt/ai-lab/hermes-skills/; cp -rn \"\$SYNC_DIR/app/hermes-skills/.\" /mnt/data/hermes/skills/ || true; chown -R 1000:1000 /mnt/data/hermes/skills; echo Synced compose, scripts, starter workflows, and Hermes skills cleanly."'
+          | ssh \
+              -o StrictHostKeyChecking=no \
+              -o UserKnownHostsFile=/dev/null \
+              "ubuntu@${TS_HOST}" \
+              'sudo bash -c "
+                set -euo pipefail
+                SYNC_DIR=\$(mktemp -d /run/ai-lab-sync.XXXXXX)
+                chmod 0700 \$SYNC_DIR
+                trap '\''rm -rf \$SYNC_DIR'\'' EXIT
+                tar -xzf - -C \$SYNC_DIR
 
-      - name: Sync secrets & model variables to VM
+                install -m 0644 \$SYNC_DIR/app/docker-compose.yml /opt/ai-lab/docker-compose.yml
+                install -m 0644 \$SYNC_DIR/app/docker-compose.yml /mnt/data/config/docker-compose.yml
+
+                install -m 0755 \$SYNC_DIR/app/scripts/ai-lab-bootstrap.sh /usr/local/bin/ai-lab-bootstrap.sh
+                install -m 0755 \$SYNC_DIR/app/scripts/ai-lab-maintain.sh /usr/local/bin/ai-lab-maintain.sh
+                install -m 0755 \$SYNC_DIR/app/scripts/render-config.sh /usr/local/bin/render-config.sh
+
+                mkdir -p /opt/ai-lab/templates /mnt/data/n8n-templates /opt/ai-lab/hermes-skills /mnt/data/hermes/skills
+
+                cp -f \$SYNC_DIR/app/n8n-workflows/*.json /opt/ai-lab/templates/
+                cp -f \$SYNC_DIR/app/n8n-workflows/*.json /mnt/data/n8n-templates/
+                chown -R 1000:1000 /mnt/data/n8n-templates
+
+                cp -rf \$SYNC_DIR/app/hermes-skills/. /opt/ai-lab/hermes-skills/
+                cp -rn \$SYNC_DIR/app/hermes-skills/. /mnt/data/hermes/skills/ || true
+                chown -R 1000:1000 /mnt/data/hermes/skills
+
+                echo Synced compose, scripts, workflows and Hermes skills.
+              "'
+
+      - name: Sync secrets and model variables
         if: inputs.action == 'sync-config-and-upgrade' || inputs.action == 'sync-config'
         env:
-          TS_HOST: ${{ secrets.TS_HOSTNAME || 'ai-lab' }}
           NEW_OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           NEW_OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
           NEW_N8N_ENCRYPTION_KEY: ${{ secrets.N8N_ENCRYPTION_KEY }}
@@ -78,14 +118,29 @@ jobs:
           NEW_HERMES_IMAGE_TAG: ${{ vars.HERMES_IMAGE_TAG || 'latest' }}
           NEW_N8N_IMAGE_TAG: ${{ vars.N8N_IMAGE_TAG || 'latest' }}
           NEW_TZ: ${{ vars.LAB_TIMEZONE || 'UTC' }}
+
         run: |
           set +x
           set -euo pipefail
-          # Stream env payload over stdin (never as CLI args) into a 0600 tmpfs file,
-          # apply it, and immediately delete it on exit.
-          python3 - <<'PY' | ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
-            'sudo bash -c "set +x; set -euo pipefail; trap '\''rm -f /run/ai-lab-sync.env'\'' EXIT; install -m 0600 /dev/null /run/ai-lab-sync.env; cat > /run/ai-lab-sync.env; set -a; source /run/ai-lab-sync.env; set +a; /usr/local/bin/ai-lab-maintain.sh sync-config"'
+
+          python3 - <<'PY' | ssh \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            "ubuntu@${TS_HOST}" \
+            'sudo bash -c "
+              set +x
+              set -euo pipefail
+              trap '\''rm -f /run/ai-lab-sync.env'\'' EXIT
+              install -m 0600 /dev/null /run/ai-lab-sync.env
+              cat > /run/ai-lab-sync.env
+              set -a
+              source /run/ai-lab-sync.env
+              set +a
+              /usr/local/bin/ai-lab-maintain.sh sync-config
+            "'
+
           import os, shlex
+
           keys = [
               "NEW_OPENROUTER_API_KEY",
               "NEW_OPENROUTER_MODEL",
@@ -103,45 +158,62 @@ jobs:
               "NEW_N8N_IMAGE_TAG",
               "NEW_TZ",
           ]
-          for k in keys:
-              v = os.environ.get(k, "")
-              print(f"{k}={shlex.quote(v)}")
+
+          for key in keys:
+              value = os.environ.get(key, "")
+              print(f"{key}={shlex.quote(value)}")
           PY
 
       - name: Run requested maintenance command
-        env:
-          TS_HOST: ${{ secrets.TS_HOSTNAME || 'ai-lab' }}
-          ACTION: ${{ inputs.action }}
         run: |
           set -euo pipefail
+
           case "$ACTION" in
             sync-config-and-upgrade|upgrade)
-              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
+              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                "ubuntu@${TS_HOST}" \
                 "sudo /usr/local/bin/ai-lab-maintain.sh upgrade"
               ;;
+
             sync-config)
-              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
+              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                "ubuntu@${TS_HOST}" \
                 "sudo /usr/local/bin/ai-lab-maintain.sh status --redact"
               ;;
+
             refresh-workflows)
-              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
+              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                "ubuntu@${TS_HOST}" \
                 "sudo /usr/local/bin/ai-lab-maintain.sh seed-n8n --force-workflows"
               ;;
+
             backup)
-              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
+              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                "ubuntu@${TS_HOST}" \
                 "sudo /usr/local/bin/ai-lab-maintain.sh backup"
               ;;
+
             status)
-              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
+              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                "ubuntu@${TS_HOST}" \
                 "sudo /usr/local/bin/ai-lab-maintain.sh status --redact"
               ;;
+
             repair-serve)
-              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
+              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                "ubuntu@${TS_HOST}" \
                 "sudo /usr/local/bin/ai-lab-maintain.sh repair-serve && sudo /usr/local/bin/ai-lab-maintain.sh status --redact"
               ;;
+
             reboot)
-              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "ubuntu@${TS_HOST}" \
+              ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                "ubuntu@${TS_HOST}" \
                 "sudo nohup bash -c 'sleep 2 && reboot' >/dev/null 2>&1 &"
-              echo "Reboot scheduled. Wait ~60 seconds, then run 'status' to verify."
+              echo "Reboot scheduled. Wait approximately 60 seconds, then run status."
+              ;;
+
+            *)
+              echo "Unsupported action: $ACTION"
+              exit 1
               ;;
           esac
