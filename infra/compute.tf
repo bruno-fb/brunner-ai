@@ -57,7 +57,7 @@ resource "oci_core_instance" "lab" {
   availability_domain = local.availability_domain
   compartment_id      = var.oci_compartment_ocid
   display_name        = "${var.project_name}-vm"
-  shape               = "VM.Standard.A1.Flex"
+  shape               = "VM.Standard.A2.Flex"
 
   shape_config {
     ocpus         = var.instance_ocpus
