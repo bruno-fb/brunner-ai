@@ -55,7 +55,6 @@ jobs:
       - name: OpenTofu Init & Apply
         working-directory: infra
         env:
-          TF_VAR_instance_shape: ${{ vars.INSTANCE_SHAPE || 'VM.Standard.A1.Flex' }}
           AWS_ACCESS_KEY_ID: ${{ secrets.OCI_S3_ACCESS_KEY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.OCI_S3_SECRET_KEY }}
           TF_VAR_oci_tenancy_ocid: ${{ secrets.OCI_TENANCY_OCID }}
